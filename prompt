@@ -1,0 +1,719 @@
+# PayGateway Pro - Sistema Completo de Gateway de Pagamentos
+
+## Visão Geral
+Sistema completo de gateway de pagamentos para hospedagem própria, incluindo portal do usuário, painel administrativo, API REST, webhooks e integrações com métodos de pagamento brasileiros.
+
+## Arquitetura do Sistema
+
+```
+┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
+│   Frontend      │    │   Backend API   │    │   Database      │
+│   React/Next.js │────│   Node.js/      │────│   PostgreSQL    │
+│   Tailwind CSS  │    │   Express.js    │    │   Redis Cache   │
+└─────────────────┘    └─────────────────┘    └─────────────────┘
+         │                       │                       │
+         │              ┌─────────────────┐              │
+         │              │   Webhooks      │              │
+         └──────────────│   Queue System  │──────────────┘
+                        │   Bull/Redis    │
+                        └─────────────────┘
+                                │
+                    ┌─────────────────────────┐
+                    │   External Services     │
+                    │   - PIX (Banco Central) │
+                    │   - Boletos (Bancos)    │
+                    │   - Cards (Adquirentes) │
+                    └─────────────────────────┘
+```
+
+## Stack Tecnológica
+
+### Backend
+- **Node.js** com TypeScript
+- **Express.js** para API REST
+- **Prisma ORM** para banco de dados
+- **JWT** para autenticação
+- **bcrypt** para hash de senhas
+- **Redis** para cache e filas
+- **Bull** para processamento de filas
+- **Joi** para validação de dados
+- **Winston** para logs
+- **Helmet** para segurança
+- **Rate limiting** com express-rate-limit
+
+### Frontend
+- **Next.js 13+** com App Router
+- **React 18** com TypeScript
+- **Tailwind CSS** para estilização
+- **Headless UI** para componentes
+- **React Hook Form** para formulários
+- **TanStack Query** para gerenciamento de estado
+- **Recharts** para gráficos
+- **Framer Motion** para animações
+
+### Banco de Dados
+- **PostgreSQL** como banco principal
+- **Redis** para cache e sessões
+- **Prisma** para migrações e queries
+
+### DevOps
+- **Docker** e Docker Compose
+- **GitHub Actions** para CI/CD
+- **Nginx** como proxy reverso
+- **SSL/TLS** com Let's Encrypt
+
+## Estrutura do Projeto
+
+```
+paygateway-pro/
+├── backend/
+│   ├── src/
+│   │   ├── controllers/
+│   │   ├── middleware/
+│   │   ├── models/
+│   │   ├── routes/
+│   │   ├── services/
+│   │   ├── utils/
+│   │   ├── validators/
+│   │   ├── workers/
+│   │   └── app.ts
+│   ├── prisma/
+│   │   ├── migrations/
+│   │   ├── seeds/
+│   │   └── schema.prisma
+│   ├── tests/
+│   ├── Dockerfile
+│   └── package.json
+├── frontend/
+│   ├── src/
+│   │   ├── app/
+│   │   ├── components/
+│   │   ├── hooks/
+│   │   ├── lib/
+│   │   ├── stores/
+│   │   └── types/
+│   ├── public/
+│   ├── Dockerfile
+│   └── package.json
+├── docs/
+│   ├── api/
+│   ├── deployment/
+│   └── architecture/
+├── docker-compose.yml
+├── docker-compose.prod.yml
+├── .env.example
+└── README.md
+```
+
+## Funcionalidades Principais
+
+### 1. Autenticação e Autorização
+- JWT tokens com refresh tokens
+- OAuth2 integração (Google, GitHub)
+- 2FA com TOTP
+- Rate limiting por IP e usuário
+- Controle de sessões ativas
+
+### 2. Portal do Usuário
+- Dashboard com métricas em tempo real
+- Gestão de carteira digital
+- Histórico de transações com filtros avançados
+- Criação e gestão de cobranças
+- Configuração de webhooks
+- Perfil e configurações de conta
+- Download de extratos em PDF/Excel
+
+### 3. Painel Administrativo
+- Dashboard executivo com KPIs
+- Gestão completa de usuários
+- Sistema KYC com validação de documentos
+- Configuração de taxas e limites
+- Monitoramento de transações em tempo real
+- Sistema de aprovação manual
+- Relatórios financeiros avançados
+- Logs de auditoria completos
+
+### 4. API REST
+- Documentação OpenAPI/Swagger
+- Versionamento de API
+- Rate limiting configurável
+- Paginação padronizada
+- Filtros e ordenação
+- Validação robusta de dados
+- Respostas padronizadas
+
+### 5. Sistema de Webhooks
+- Entrega garantida com retry
+- Assinatura de webhooks (HMAC)
+- Dashboard de monitoramento
+- Logs detalhados de entregas
+- Configuração por evento
+
+### 6. Métodos de Pagamento
+
+#### PIX
+- Integração direta com SPI (Sistema de Pagamentos Instantâneos)
+- QR Code dinâmico e estático
+- Webhook de confirmação instantânea
+- Conciliação automática
+
+#### Boletos Bancários
+- Integração com múltiplos bancos
+- Geração automática de códigos de barras
+- Webhook de confirmação de pagamento
+- Controle de vencimentos
+
+#### Cartões de Crédito/Débito
+- Integração com adquirentes principais
+- Tokenização de cartões
+- 3D Secure 2.0
+- Antifraude integrado
+
+### 7. Sistema Antifraude
+- Score de risco em tempo real
+- Blacklist de CPF/CNPJ
+- Análise comportamental
+- Limites dinâmicos por risco
+- Machine learning para detecção
+
+### 8. Relatórios e Analytics
+- Dashboard executivo
+- Relatórios de vendas
+- Análise de chargebacks
+- Métricas de conversão
+- Exportação em múltiplos formatos
+
+### 9. Multilíngue
+- Suporte a Português, Inglês e Espanhol
+- Internacionalização completa
+- Formatação de moedas por região
+- Timezones configuráveis
+
+## Banco de Dados - Schema Principal
+
+```sql
+-- Usuários e Autenticação
+CREATE TABLE users (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    email VARCHAR(255) UNIQUE NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    first_name VARCHAR(100) NOT NULL,
+    last_name VARCHAR(100) NOT NULL,
+    cpf_cnpj VARCHAR(18) UNIQUE,
+    phone VARCHAR(20),
+    status VARCHAR(20) DEFAULT 'pending',
+    kyc_status VARCHAR(20) DEFAULT 'pending',
+    two_factor_enabled BOOLEAN DEFAULT false,
+    two_factor_secret VARCHAR(255),
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Contas e Carteiras
+CREATE TABLE accounts (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+    account_type VARCHAR(20) DEFAULT 'individual',
+    balance DECIMAL(15,2) DEFAULT 0.00,
+    blocked_balance DECIMAL(15,2) DEFAULT 0.00,
+    currency VARCHAR(3) DEFAULT 'BRL',
+    daily_limit DECIMAL(15,2),
+    monthly_limit DECIMAL(15,2),
+    status VARCHAR(20) DEFAULT 'active',
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Transações
+CREATE TABLE transactions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    account_id UUID REFERENCES accounts(id) ON DELETE CASCADE,
+    type VARCHAR(20) NOT NULL, -- charge, payout, transfer
+    status VARCHAR(20) NOT NULL, -- pending, processing, completed, failed, cancelled
+    amount DECIMAL(15,2) NOT NULL,
+    fee DECIMAL(15,2) DEFAULT 0.00,
+    net_amount DECIMAL(15,2) NOT NULL,
+    currency VARCHAR(3) DEFAULT 'BRL',
+    payment_method VARCHAR(20), -- pix, boleto, card
+    description TEXT,
+    external_id VARCHAR(255),
+    metadata JSONB,
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+-- PIX
+CREATE TABLE pix_payments (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    transaction_id UUID REFERENCES transactions(id) ON DELETE CASCADE,
+    pix_key VARCHAR(255),
+    qr_code TEXT,
+    end_to_end_id VARCHAR(32),
+    status VARCHAR(20) DEFAULT 'pending',
+    expires_at TIMESTAMP,
+    paid_at TIMESTAMP,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Boletos
+CREATE TABLE boleto_payments (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    transaction_id UUID REFERENCES transactions(id) ON DELETE CASCADE,
+    barcode VARCHAR(44) NOT NULL,
+    digitable_line VARCHAR(47) NOT NULL,
+    due_date DATE NOT NULL,
+    status VARCHAR(20) DEFAULT 'pending',
+    paid_at TIMESTAMP,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Cartões
+CREATE TABLE card_payments (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    transaction_id UUID REFERENCES transactions(id) ON DELETE CASCADE,
+    card_token VARCHAR(255) NOT NULL,
+    card_brand VARCHAR(20),
+    card_last_digits VARCHAR(4),
+    authorization_code VARCHAR(50),
+    nsu VARCHAR(50),
+    status VARCHAR(20) DEFAULT 'pending',
+    captured_at TIMESTAMP,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Webhooks
+CREATE TABLE webhook_endpoints (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+    url VARCHAR(500) NOT NULL,
+    secret VARCHAR(255) NOT NULL,
+    events TEXT[] NOT NULL,
+    status VARCHAR(20) DEFAULT 'active',
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE TABLE webhook_deliveries (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    endpoint_id UUID REFERENCES webhook_endpoints(id) ON DELETE CASCADE,
+    event_type VARCHAR(50) NOT NULL,
+    payload JSONB NOT NULL,
+    status VARCHAR(20) DEFAULT 'pending',
+    attempts INTEGER DEFAULT 0,
+    max_attempts INTEGER DEFAULT 5,
+    next_retry_at TIMESTAMP,
+    delivered_at TIMESTAMP,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- KYC e Documentos
+CREATE TABLE kyc_documents (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+    document_type VARCHAR(50) NOT NULL,
+    file_path VARCHAR(500) NOT NULL,
+    file_name VARCHAR(255) NOT NULL,
+    mime_type VARCHAR(100) NOT NULL,
+    status VARCHAR(20) DEFAULT 'pending',
+    rejection_reason TEXT,
+    verified_at TIMESTAMP,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Logs de Auditoria
+CREATE TABLE audit_logs (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID REFERENCES users(id),
+    action VARCHAR(100) NOT NULL,
+    resource VARCHAR(100),
+    resource_id UUID,
+    old_values JSONB,
+    new_values JSONB,
+    ip_address INET,
+    user_agent TEXT,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Configurações do Sistema
+CREATE TABLE system_settings (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    key VARCHAR(100) UNIQUE NOT NULL,
+    value JSONB NOT NULL,
+    description TEXT,
+    updated_by UUID REFERENCES users(id),
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Índices para Performance
+CREATE INDEX idx_users_email ON users(email);
+CREATE INDEX idx_users_cpf_cnpj ON users(cpf_cnpj);
+CREATE INDEX idx_accounts_user_id ON accounts(user_id);
+CREATE INDEX idx_transactions_account_id ON transactions(account_id);
+CREATE INDEX idx_transactions_status ON transactions(status);
+CREATE INDEX idx_transactions_created_at ON transactions(created_at);
+CREATE INDEX idx_webhook_deliveries_status ON webhook_deliveries(status);
+CREATE INDEX idx_webhook_deliveries_next_retry ON webhook_deliveries(next_retry_at);
+CREATE INDEX idx_audit_logs_user_id ON audit_logs(user_id);
+CREATE INDEX idx_audit_logs_created_at ON audit_logs(created_at);
+```
+
+## API Endpoints Principais
+
+### Autenticação
+```
+POST   /api/v1/auth/register
+POST   /api/v1/auth/login
+POST   /api/v1/auth/logout
+POST   /api/v1/auth/refresh-token
+POST   /api/v1/auth/forgot-password
+POST   /api/v1/auth/reset-password
+POST   /api/v1/auth/verify-email
+POST   /api/v1/auth/enable-2fa
+POST   /api/v1/auth/verify-2fa
+```
+
+### Usuários
+```
+GET    /api/v1/users/profile
+PUT    /api/v1/users/profile
+GET    /api/v1/users/balance
+GET    /api/v1/users/transactions
+POST   /api/v1/users/upload-document
+GET    /api/v1/users/kyc-status
+```
+
+### Cobranças
+```
+POST   /api/v1/charges
+GET    /api/v1/charges
+GET    /api/v1/charges/:id
+PUT    /api/v1/charges/:id/cancel
+GET    /api/v1/charges/:id/qr-code
+```
+
+### Payouts
+```
+POST   /api/v1/payouts
+GET    /api/v1/payouts
+GET    /api/v1/payouts/:id
+PUT    /api/v1/payouts/:id/approve
+PUT    /api/v1/payouts/:id/reject
+```
+
+### Webhooks
+```
+GET    /api/v1/webhooks
+POST   /api/v1/webhooks
+GET    /api/v1/webhooks/:id
+PUT    /api/v1/webhooks/:id
+DELETE /api/v1/webhooks/:id
+GET    /api/v1/webhooks/:id/deliveries
+```
+
+### Admin
+```
+GET    /api/v1/admin/dashboard
+GET    /api/v1/admin/users
+GET    /api/v1/admin/users/:id
+PUT    /api/v1/admin/users/:id/status
+GET    /api/v1/admin/transactions
+GET    /api/v1/admin/reports/financial
+GET    /api/v1/admin/settings
+PUT    /api/v1/admin/settings/:key
+```
+
+## Segurança Implementada
+
+### 1. Autenticação
+- JWT com tokens de curta duração (15min)
+- Refresh tokens seguros com rotação
+- Hash de senhas com bcrypt (rounds: 12)
+- Rate limiting por IP e usuário
+- Bloqueio automático após tentativas falhidas
+
+### 2. Autorização
+- RBAC (Role-Based Access Control)
+- Middleware de verificação de permissões
+- Tokens com escopo limitado
+- Validação de ownership em recursos
+
+### 3. Comunicação
+- HTTPS obrigatório em produção
+- Headers de segurança (Helmet.js)
+- CORS configurado adequadamente
+- CSP (Content Security Policy)
+
+### 4. Dados Sensíveis
+- Criptografia de dados PII
+- Mascaramento de logs
+- Sanitização de inputs
+- Validação rigorosa com Joi
+
+### 5. Webhooks
+- Assinatura HMAC-SHA256
+- Verificação de timestamp
+- Rate limiting específico
+- Whitelist de IPs
+
+## Deploy e Instalação
+
+### Requisitos do Sistema
+- Docker 20.10+
+- Docker Compose 2.0+
+- 4GB RAM mínimo
+- 20GB disco disponível
+- Ubuntu 20.04+ ou CentOS 8+
+
+### Deploy com Docker Compose
+
+1. **Clone o repositório**
+```bash
+git clone https://github.com/seu-usuario/paygateway-pro.git
+cd paygateway-pro
+```
+
+2. **Configure variáveis de ambiente**
+```bash
+cp .env.example .env
+# Edite o arquivo .env com suas configurações
+```
+
+3. **Inicie os serviços**
+```bash
+# Desenvolvimento
+docker-compose up -d
+
+# Produção
+docker-compose -f docker-compose.prod.yml up -d
+```
+
+4. **Execute migrações**
+```bash
+docker-compose exec backend npx prisma migrate deploy
+docker-compose exec backend npx prisma db seed
+```
+
+### Variáveis de Ambiente (.env.example)
+
+```bash
+# Ambiente
+NODE_ENV=production
+PORT=3000
+
+# Banco de Dados
+DATABASE_URL=postgresql://postgres:password@postgres:5432/paygateway
+
+# Redis
+REDIS_URL=redis://redis:6379
+
+# JWT
+JWT_SECRET=sua-chave-super-secreta-aqui
+JWT_REFRESH_SECRET=sua-chave-refresh-super-secreta
+JWT_EXPIRES_IN=15m
+JWT_REFRESH_EXPIRES_IN=7d
+
+# Criptografia
+ENCRYPTION_KEY=sua-chave-de-criptografia-32-chars
+
+# Email (SMTP)
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=seu-email@gmail.com
+SMTP_PASS=sua-senha-app
+
+# PIX (Banco Central)
+PIX_ENDPOINT=https://pix.bcb.gov.br/api/v1
+PIX_CLIENT_ID=seu-client-id
+PIX_CLIENT_SECRET=seu-client-secret
+PIX_CERT_PATH=/path/to/certificate.pem
+PIX_KEY_PATH=/path/to/private-key.pem
+
+# Boletos
+BOLETO_BANK_CODE=033
+BOLETO_AGENCY=1234
+BOLETO_ACCOUNT=567890
+BOLETO_API_KEY=sua-api-key
+
+# Cartões (Exemplo Stone)
+CARD_PROCESSOR_URL=https://sandbox-api.stone.com.br
+CARD_API_KEY=sua-api-key
+CARD_ENCRYPTION_KEY=sua-chave-encriptacao
+
+# Antifraude
+ANTIFRAUD_API_URL=https://api.antifraude.com
+ANTIFRAUD_API_KEY=sua-api-key
+
+# Storage (AWS S3)
+AWS_ACCESS_KEY_ID=sua-access-key
+AWS_SECRET_ACCESS_KEY=sua-secret-key
+AWS_REGION=us-east-1
+AWS_S3_BUCKET=paygateway-documents
+
+# Monitoramento
+SENTRY_DSN=https://sua-chave@sentry.io/projeto
+DATADOG_API_KEY=sua-api-key-datadog
+
+# Rate Limiting
+RATE_LIMIT_WINDOW_MS=900000  # 15 minutos
+RATE_LIMIT_MAX_REQUESTS=100
+
+# Webhook
+WEBHOOK_TIMEOUT_MS=30000
+WEBHOOK_MAX_RETRIES=5
+
+# Frontend
+NEXT_PUBLIC_API_URL=http://localhost:3000/api/v1
+NEXT_PUBLIC_APP_NAME=PayGateway Pro
+NEXT_PUBLIC_SUPPORT_EMAIL=support@paygateway.com
+```
+
+## Testes Automatizados
+
+### Backend Tests
+```bash
+# Testes unitários
+npm run test:unit
+
+# Testes de integração
+npm run test:integration
+
+# Testes e2e
+npm run test:e2e
+
+# Cobertura de código
+npm run test:coverage
+```
+
+### Frontend Tests
+```bash
+# Testes de componentes
+npm run test:components
+
+# Testes e2e com Playwright
+npm run test:e2e
+
+# Testes de acessibilidade
+npm run test:a11y
+```
+
+## Monitoramento e Logs
+
+### Logs Estruturados
+- Winston para logging estruturado
+- Níveis: error, warn, info, debug
+- Rotação automática de arquivos
+- Integração com ELK Stack
+
+### Métricas
+- Prometheus para coleta de métricas
+- Grafana para visualização
+- Alertas automáticos via Slack/Email
+- Monitoramento de SLA
+
+### Health Checks
+```bash
+# Status da aplicação
+GET /health
+
+# Status detalhado
+GET /health/detailed
+
+# Métricas Prometheus
+GET /metrics
+```
+
+## Backup e Recuperação
+
+### Backup Automático
+```bash
+# Backup diário do PostgreSQL
+docker-compose exec postgres pg_dump -U postgres paygateway > backup_$(date +%Y%m%d).sql
+
+# Backup do Redis
+docker-compose exec redis redis-cli --rdb /backup/redis_$(date +%Y%m%d).rdb
+
+# Sync para S3
+aws s3 sync /backups s3://paygateway-backups/$(date +%Y/%m/%d)/
+```
+
+### Recuperação de Desastre
+1. Restaurar banco de dados
+2. Configurar réplicas
+3. Sincronizar estado do Redis
+4. Verificar integridade dos dados
+
+## Licença e Suporte
+
+### Licença Perpétua
+- Uso comercial ilimitado
+- Modificação do código permitida
+- Redistribuição permitida
+- Sem taxas recorrentes
+- Suporte técnico por 12 meses
+
+### Documentação Adicional
+- [Guia de Instalação Detalhado](docs/installation.md)
+- [Documentação da API](docs/api/README.md)
+- [Guia do Desenvolvedor](docs/development.md)
+- [Arquitetura do Sistema](docs/architecture.md)
+- [Troubleshooting](docs/troubleshooting.md)
+
+## Credenciais de Teste
+
+### Usuário Administrador
+- Email: admin@paygateway.local
+- Senha: Admin@123456
+- 2FA: Desabilitado
+
+### Usuário Comum
+- Email: user@paygateway.local
+- Senha: User@123456
+- 2FA: Desabilitado
+
+### API Keys de Teste
+```bash
+# Chave de API para testes
+API_KEY: pk_test_1234567890abcdef
+SECRET_KEY: sk_test_abcdef1234567890
+
+# Webhook de teste
+WEBHOOK_URL: https://webhook.site/unique-id
+WEBHOOK_SECRET: whsec_test123456789
+```
+
+## Roadmap de Melhorias
+
+### Próximas Versões
+- [ ] Integração com mais bancos
+- [ ] Machine Learning para antifraude
+- [ ] App mobile nativo
+- [ ] Split de pagamentos
+- [ ] Marketplace de plugins
+- [ ] Compliance PCI DSS
+- [ ] Blockchain payments
+- [ ] IA para customer support
+
+## Considerações Técnicas
+
+### Performance
+- Cache Redis em múltiplas camadas
+- Índices otimizados no PostgreSQL
+- Connection pooling
+- CDN para assets estáticos
+- Lazy loading no frontend
+
+### Escalabilidade
+- Arquitetura orientada a microsserviços
+- Load balancing com Nginx
+- Auto-scaling com Docker Swarm/Kubernetes
+- Sharding de banco quando necessário
+
+### Compliance
+- LGPD compliance nativo
+- PCI DSS Level 1 ready
+- ISO 27001 procedures
+- OWASP security guidelines
+- Audit trail completo
+
+Este sistema representa uma solução enterprise completa para gateway de pagamentos, com código-fonte totalmente aberto e licença perpétua para uso comercial sem restrições.
